@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  passwordHash      String
+  name              String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Check-in settings
+  checkInEnabled    Boolean  @default(false)
+  checkInTime       String   @default("09:00") // HH:MM
+  gracePeriodMins   Int      @default(60)
+  checkInDays       String   @default("0,1,2,3,4,5,6") // Comma-separated day numbers
+
+  // Status
+  lastCheckIn       DateTime?
+  alertSentAt       DateTime?
+  
+  // Relations
+  contacts          EmergencyContact[]
+  checkIns          CheckIn[]
+  pushTokens        PushToken[]
+}
+
+model EmergencyContact {
+  id           String   @id @default(cuid())
+  userId       String
+  name         String
+  email        String
+  phone        String?
+  relationship String?
+  createdAt    DateTime @default(now())
+  
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  timestamp DateTime @default(now())
+  source    String   @default("app") // app, api, panic
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String   // ios, android
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
